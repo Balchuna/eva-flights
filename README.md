@@ -27,11 +27,9 @@ O Eva Flights não resolve a falta de preço vivo. Ele deixa claro de onde veio 
 
 ## O que ele faz
 
-- **Buscar:** junta as fontes, remove voos repetidos e filtra por escalas, horário e companhia. Sem resultado, sugere datas próximas.
-- **Datas flexíveis:** menor preço de cada dia do mês, com uma chamada só.
-- **Alertas:** preço alvo por rota, aviso do Windows ao atingir e histórico por faixa horária.
-- **Salvos:** rotas favoritas e histórico de buscas.
-- **Verificar preço real:** consulta o Google Flights pela SerpAPI e compara com o preço de cache.
+A busca junta as fontes, remove voos repetidos e filtra por escalas, horário e companhia. Quando não acha nada, sugere datas próximas. A tela de datas flexíveis mostra o menor preço de cada dia do mês com uma chamada só.
+
+Para cada rota dá para definir um preço alvo. Quando o preço chega lá, o Windows mostra um aviso, e o alerta guarda o histórico de preços por faixa horária. As rotas favoritas e as buscas anteriores ficam salvas. O botão "Verificar preço real" consulta o Google Flights pela SerpAPI e compara com o preço de cache.
 
 ![Datas flexíveis no modo demo](docs/img/demo-datas-flexiveis.png)
 
@@ -109,7 +107,7 @@ Os testes não usam rede nem chave: qualquer chamada para fora da própria máqu
 **Preço de cache contra preço vivo.** Na pesquisa de 18/07/2026, não reconferida depois, não havia API oficial grátis de preço vivo: a Kiwi Tequila exigia volume mínimo de usuários e o ambiente de teste da Duffel trazia dados falsos. Então o app assume o cache e mostra a diferença:
 
 - cada oferta tem um selo de idade: Vivo, Recente, Cache, Antigo ou Idade desconhecida;
-- o botão **Verificar preço real** consulta o Google Flights na hora;
+- o botão "Verificar preço real" consulta o Google Flights na hora;
 - com `SERPAPI_KEY`, a rota é conferida sozinha no máximo uma vez a cada 24h, e essa conferência automática gasta até 50 das 100 chamadas mensais previstas.
 
 **Medir em vez de prometer.** Dizem que a passagem fica mais barata de madrugada. A pesquisa apontou um mito com um grão de verdade: não há reset à meia-noite, só cargas promocionais ocasionais. Em vez de afirmar qualquer coisa, a vigília (`WATCH_HOURS`) checa os alertas em horários fixos, e cada alerta mostra o menor preço por faixa horária. Este repositório não traz resultado dessa medição, porque ela depende de dias com o servidor ligado.
