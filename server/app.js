@@ -94,7 +94,7 @@ export function createApp({ providers = getProviders() } = {}) {
             .catch((e) => ({ error: `Travelpayouts latest: ${e.message}` })),
         ]
         if (isDemo() && origin === 'GRU' && destination === 'REC') {
-          jobs.push(Promise.resolve({ error: 'Simulação: Google indisponível. Exibindo as demais fontes.' }))
+          jobs.push(Promise.resolve({ error: 'Simulação: busca direta indisponível. Demais fontes e verificação via SerpAPI continuam ativas.' }))
         } else if (fastflights.enabled()) {
           jobs.push(
             fastflights
