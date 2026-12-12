@@ -93,7 +93,9 @@ export function createApp({ providers = getProviders() } = {}) {
             .latestPrices({ origin, destination, departureDate, returnDate })
             .catch((e) => ({ error: `Travelpayouts latest: ${e.message}` })),
         ]
-        if (fastflights.enabled()) {
+        if (isDemo() && origin === 'GRU' && destination === 'REC') {
+          jobs.push(Promise.resolve({ error: 'Simulação: Google indisponível. Exibindo as demais fontes.' }))
+        } else if (fastflights.enabled()) {
           jobs.push(
             fastflights
               .searchFlights({ origin, destination, departureDate, returnDate })

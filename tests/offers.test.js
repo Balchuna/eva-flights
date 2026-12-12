@@ -124,3 +124,15 @@ test('verificação: sem oferta de cache com preço não gera resultado', () => 
   assert.equal(buildVerification([offer({ source: 'google-live' })], { cheapest: 500 }, NOW), null)
   assert.equal(buildVerification([offer({ price: 0 })], { cheapest: 500 }, NOW), null)
 })
+
+test('mesmo voo com outra volta, escala ou condição tarifária fica separado', () => {
+  for (const change of [{ returnAt: '2027-02-11' }, { transfers: 2 }, { baggage: '23kg' },
+    { cabin: 'business' }, { refundable: true }, { destination: 'CDG' }]) {
+    const a = offer({ returnAt: '2027-02-10', transfers: 0, destination: 'GIG' })
+    assert.equal(mergeOffers([a, { ...a, ...change }]).length, 2)
+  }
+})
+
+test('data de coleta inválida tem idade desconhecida', () => {
+  assert.equal(withConfidence(offer({ foundAt: 'n/a' }), NOW).confidence, 'unknown')
+})

@@ -15,6 +15,14 @@ function seller(offer) {
 function sameFlight(a, b) {
   if (!seller(a) || seller(a) !== seller(b)) return false
   if (!departureMinute(a) || departureMinute(a) !== departureMinute(b)) return false
+  // A mesma partida pode ser comercializada com condições e voltas distintas.
+  const terms = ['origin', 'destination', 'transfers', 'cabin',
+    'currency', 'baggage', 'refundable', 'fareClass', 'returnFlightNumber']
+  if (terms.some(key => (a[key] ?? null) !== (b[key] ?? null))) return false
+  if (a.returnTransfers != null && b.returnTransfers != null && a.returnTransfers !== b.returnTransfers) return false
+  if (returnDay(a) !== returnDay(b)) return false
+  if (a.returnAt?.length > 10 && b.returnAt?.length > 10 &&
+      a.returnAt.slice(0, 16) !== b.returnAt.slice(0, 16)) return false
   if (a.flightNumber && b.flightNumber) return String(a.flightNumber) === String(b.flightNumber)
   return returnDay(a) === returnDay(b)
 }
@@ -33,6 +41,7 @@ const LIVE_HOURS = 10 / 60
 // então "viva" só vale nos primeiros minutos
 export function withConfidence(offer, now = new Date()) {
   if (!offer.foundAt) return { ...offer, ageHours: null, confidence: 'unknown' }
+  if (!Number.isFinite(Date.parse(offer.foundAt))) return { ...offer, ageHours: null, confidence: 'unknown' }
   const ageHours = Math.max(0, (now - new Date(offer.foundAt)) / 3600_000)
   if (offer.live && ageHours < LIVE_HOURS) return { ...offer, ageHours: 0, confidence: 'live' }
   return {

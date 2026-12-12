@@ -151,3 +151,10 @@ test('fora do demo o aviso de alerta não leva [DEMO]', () => {
   delete process.env.DEMO_MODE
   assert.equal(alertTitle(), 'Eva Flights — preço atingido!')
 })
+
+test('demo de Recife mantém ofertas após falha parcial', async () => {
+  const { body } = await api('/api/flights?origin=GRU&destination=REC&departureDate=2027-02-10')
+  assert.ok(body.data.length > 0)
+  assert.ok(body.warnings.some(w => w.includes('Simulação')))
+  assert.ok(body.data.every(o => o.source !== 'google-live'))
+})

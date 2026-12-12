@@ -1,5 +1,9 @@
 # Eva Flights
 
+[Assistir à demonstração de 45 segundos](https://balchuna.github.io/assets/eva-demo.mp4)
+
+Em `npm run demo`, use as rotas de exemplo para comparar a idade das tarifas e reproduzir uma falha parcial em Recife. Os valores são fictícios. A deduplicação mantém alternativas quando há diferenças conhecidas de trajeto, escalas, volta ou condições tarifárias. Sem dados de bagagem ou classe fornecidos pela fonte, não há como garantir equivalência comercial.
+
 Buscador local de passagens aéreas: junta várias fontes gratuitas, mostra a idade de cada preço e avisa quando uma rota chega ao valor desejado. Nada é vendido aqui: os botões de compra abrem a Aviasales, o Google Flights ou o site da companhia.
 
 Roda sem nenhuma chave em modo demo, com dados fictícios:

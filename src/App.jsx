@@ -58,7 +58,7 @@ export default function App() {
           </span>
           <div>
             <h1>Eva Flights</h1>
-            <span className="tagline">caçador local de tarifas</span>
+            <span className="tagline">monitor de tarifas</span>
           </div>
         </div>
         <div className="source-pills">
@@ -84,14 +84,13 @@ export default function App() {
       <main>
         {status?.demo && (
           <div className="demo-banner" role="status">
-            <strong>Modo demo.</strong> Preços, voos e agências são fictícios e o servidor não faz
-            nenhuma chamada externa. Os links para o Google Flights e para as companhias abrem os
-            sites reais, com os preços de lá.
+            <strong>Modo demo.</strong> Voos e preços fictícios. A busca é local. Links externos abrem sites reais.
           </div>
         )}
-        <InfoBanner />
+        {!status?.demo && <InfoBanner />}
         {tab === 'search' && (
           <SearchTab
+            demo={Boolean(status?.demo)}
             canVerify={Boolean(sources.serpapi)}
             canSky={Boolean(sources.skyscrapper)}
             verifyRemaining={status?.remaining?.serpapi}

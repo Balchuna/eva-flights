@@ -14,7 +14,7 @@ function loadLastSearch() {
   }
 }
 
-export default function SearchTab({ canVerify, canSky, verifyRemaining, onOpenFlex }) {
+export default function SearchTab({ demo, canVerify, canSky, verifyRemaining, onOpenFlex }) {
   const last = loadLastSearch()
   const [origin, setOrigin] = useState(last?.origin || null)
   const [destination, setDestination] = useState(last?.destination || null)
@@ -99,10 +99,36 @@ export default function SearchTab({ canVerify, canSky, verifyRemaining, onOpenFl
     alert('Rota salva nos favoritos.')
   }
 
+  function exemplo(dest, nome) {
+    const ida = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+    const orig = 'GRU · Guarulhos'
+    setOrigin('GRU')
+    setDestination(dest)
+    setOriginText(orig)
+    setDestinationText(nome)
+    setOriginSeed({code: 'GRU', text: orig})
+    setDestinationSeed({code: dest, text: nome})
+    setDepartureDate(ida)
+    setReturnDate('')
+    setUseSky(false)
+    runSearch({origin: 'GRU', destination: dest, originText: orig, destinationText: nome, departureDate: ida})
+  }
+
   const visible = offers ? applyFilters(offers, filters) : null
 
   return (
     <div>
+      <section className="route-head">
+        <div>
+          <h2>Compare tarifas de voo</h2>
+          <p>Veja o preço, as escalas e quando cada oferta foi encontrada.</p>
+        </div>
+        <svg viewBox="0 0 250 90" fill="none" aria-hidden="true">
+          <path d="M8 72 Q105 -46 236 59" stroke="currentColor" strokeDasharray="4 5" strokeWidth="1.8"/>
+          <circle cx="8" cy="72" r="5" fill="currentColor"/><circle cx="236" cy="59" r="5" fill="currentColor"/>
+          <path d="M110 17l15 -1 -9 -14 5 0 16 14 12 1q6 3 0 6l-12 1 -16 14 -5 0 9 -14 -15 -1 -5 4 -3 0 3 -7 -3 -7 3 0z" transform="rotate(-3 120 20)" fill="currentColor"/>
+        </svg>
+      </section>
       <form className="search-form" onSubmit={search}>
         <AirportInput
           label="Origem"
@@ -139,11 +165,16 @@ export default function SearchTab({ canVerify, canSky, verifyRemaining, onOpenFl
         {canSky && (
           <label className="checkbox">
             <input type="checkbox" checked={useSky} onChange={(e) => setUseSky(e.target.checked)} />
-            incluir Sky-Scrapper (gasta quota RapidAPI)
+            incluir Sky-Scrapper {demo ? '(simulação)' : '(gasta quota RapidAPI)'}
           </label>
         )}
       </form>
 
+      {demo && <div className="samples">
+        <span>Testar rota</span>
+        <button disabled={loading} onClick={()=>exemplo('GIG','GIG · Galeão')}>São Paulo / Rio</button>
+        <button disabled={loading} onClick={()=>exemplo('REC','REC · Recife')}>Recife · falha parcial</button>
+      </div>}
       {error && <p className="error">{error}</p>}
       {warnings.map((w, i) => (
         <p className="warning" key={i}>{w}</p>
@@ -159,6 +190,11 @@ export default function SearchTab({ canVerify, canSky, verifyRemaining, onOpenFl
 
       {!loading && offers && offers.length > 0 && (
         <div className="results">
+          <div className="fare-summary" aria-live="polite">
+            <strong>{route.origin} / {route.destination}</strong>
+            <span>Há mais de 72 h · {offers.filter(o=>o.confidence === 'stale').length}</span>
+            <span>{offers.filter(o=>o.confidence === 'unknown').length} sem idade informada</span>
+          </div>
           {verified && (
             <p className="verify-summary">
               ✓ Rota conferida no Google Flights: a partir de{' '}
