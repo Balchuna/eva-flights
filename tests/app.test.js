@@ -9,6 +9,9 @@ import { fakeProviders, startTestServer, offer, SEARCH_QS } from './helpers/serv
 let temp
 let running
 
+// Biblioteca falsa: a verdadeira não vem instalada (ver server/providers/fastflights.js)
+const fakeLibrary = async () => ({ createQuery: (q) => q, Passengers: class {}, getFlights: async () => [] })
+
 const useCalls = (calls) => write('usage', { month: new Date().toISOString().slice(0, 7), calls })
 
 async function get(providers, path) {
@@ -57,7 +60,7 @@ test('fast-flights lento vira aviso de timeout e não derruba a busca', async ()
       ...withCacheOffer,
       fastflights: {
         enabled: () => true,
-        searchFlights: (params) => realFastFlights(params, { search: neverEnds, timeoutMs: 20 }),
+        searchFlights: (params) => realFastFlights(params, { load: fakeLibrary, search: neverEnds, timeoutMs: 20 }),
       },
     }),
     `/api/flights?${SEARCH_QS}`
@@ -73,7 +76,7 @@ test('fast-flights: resposta rápida não deixa timer pendente', async () => {
   const before = timers()
   await realFastFlights(
     { origin: 'GRU', destination: 'GIG', departureDate: '2026-12-10' },
-    { search: async () => [], timeoutMs: 60_000 }
+    { load: fakeLibrary, timeoutMs: 60_000 }
   )
   assert.equal(timers(), before)
 })
@@ -305,6 +308,94 @@ test('/api/verify aceita só ida e ida e volta', async () => {
 test('busca sem parâmetro obrigatório responde 400', async () => {
   const { status } = await get(fakeProviders(), '/api/flights?origin=GRU')
   assert.equal(status, 400)
+})
+
+for (const [label, change] of [
+  ['origem inválida', { origin: 'SAOP' }],
+  ['data que não existe', { departureDate: '2026-02-31' }],
+  ['data em outro formato', { departureDate: '10/12/2026' }],
+  ['volta antes da ida', { departureDate: '2026-12-20', returnDate: '2026-12-10' }],
+]) {
+  test(`busca com ${label} responde 400 e nenhuma fonte é chamada`, async () => {
+    let calls = 0
+    const count = async () => {
+      calls++
+      return []
+    }
+    const qs = new URLSearchParams({ origin: 'GRU', destination: 'GIG', departureDate: '2026-12-10', ...change })
+    const { status } = await get(
+      fakeProviders({ travelpayouts: { searchFlights: count, latestPrices: count, nearbyDates: count } }),
+      `/api/flights?${qs}`
+    )
+    assert.equal(status, 400)
+    assert.equal(calls, 0)
+  })
+}
+
+test('datas flexíveis recusam mês que não existe', async () => {
+  const { status } = await get(fakeProviders(), '/api/flex?origin=GRU&destination=GIG&month=2026-13')
+  assert.equal(status, 400)
+})
+
+test('busca com fonte fora do ar é refeita depois de 5 minutos, não de 3 horas', async (t) => {
+  let up = false
+  running = await startTestServer(
+    fakeProviders({
+      ...withCacheOffer,
+      fastflights: {
+        enabled: () => true,
+        searchFlights: async () => {
+          if (!up) throw new Error('fora do ar')
+          return []
+        },
+      },
+    })
+  )
+  const search = async () => (await (await fetch(`${running.url}/api/flights?${SEARCH_QS}`)).json()).warnings
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  assert.equal((await search()).length, 1)
+  up = true
+  now += 4 * 60_000
+  assert.equal((await search()).length, 1)
+  now += 2 * 60_000
+  assert.deepEqual(await search(), [])
+})
+
+async function send(method, path, body) {
+  const res = await fetch(running.url + path, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return { status: res.status, body: await res.json() }
+}
+
+const NEW_ALERT = { origin: 'gru', destination: 'GIG', departureDate: '2026-12-10', targetPrice: '350' }
+
+test('alerta novo ignora id e histórico mandados no corpo', async () => {
+  running = await startTestServer()
+  const { body } = await send('POST', '/api/alerts', { ...NEW_ALERT, id: 'meu-id', history: [{ price: 1 }] })
+  assert.equal(body.length, 1)
+  assert.notEqual(body[0].id, 'meu-id')
+  assert.deepEqual([body[0].origin, body[0].targetPrice, body[0].history], ['GRU', 350, []])
+})
+
+test('alerta com preço alvo que não é número responde 400 e não é salvo', async () => {
+  running = await startTestServer()
+  for (const targetPrice of ['abc', '', null, 0, -10]) {
+    const { status } = await send('POST', '/api/alerts', { ...NEW_ALERT, targetPrice })
+    assert.equal(status, 400)
+  }
+  assert.deepEqual(read('alerts', []), [])
+})
+
+test('editar alerta só muda situação e preço alvo', async () => {
+  running = await startTestServer()
+  const [{ id }] = (await send('POST', '/api/alerts', NEW_ALERT)).body
+  const { body } = await send('PATCH', `/api/alerts/${id}`, { active: false, id: 'outro', history: null })
+  assert.deepEqual([body[0].id, body[0].active, body[0].history], [id, false, []])
+  assert.equal((await send('PATCH', '/api/alerts/nao-existe', { active: false })).status, 404)
 })
 
 test('/api/sources mostra as fontes ativas', async () => {

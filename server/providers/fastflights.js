@@ -1,12 +1,21 @@
 // Preço vivo do Google Flights via fast-flights-ts (scraper não-oficial, sem key).
 // Best-effort: pode quebrar quando o Google mudar o protocolo — nunca fonte única.
-import { getFlights, createQuery, Passengers } from 'fast-flights-ts'
+// O pacote não vem instalado: traz uma cadeia nativa com falhas de segurança sem correção,
+// e quase ninguém liga esta fonte. Quem ligar instala com "npm install fast-flights-ts".
 import { canonicalAirline } from '../../shared/airlines.js'
 
 // Desligado por padrão: quem clona o projeto não chama o Google sem decidir isso
 export const enabled = () => process.env.FASTFLIGHTS_DISABLED === 'false'
 
 const TIMEOUT_MS = 12_000
+
+async function loadLibrary() {
+  try {
+    return await import('fast-flights-ts')
+  } catch {
+    throw new Error('pacote fast-flights-ts não instalado (npm install fast-flights-ts)')
+  }
+}
 
 function pad(n) {
   return String(n).padStart(2, '0')
@@ -49,8 +58,9 @@ export function normalizeFlights(results, { origin, destination, returnDate }, n
 
 export async function searchFlights(
   { origin, destination, departureDate, returnDate },
-  { search = getFlights, timeoutMs = TIMEOUT_MS } = {}
+  { load = loadLibrary, search, timeoutMs = TIMEOUT_MS } = {}
 ) {
+  const { getFlights, createQuery, Passengers } = await load()
   const flights = [{ date: departureDate, from_airport: origin, to_airport: destination }]
   if (returnDate) flights.push({ date: returnDate, from_airport: destination, to_airport: origin })
   const q = createQuery({
@@ -63,7 +73,7 @@ export async function searchFlights(
   })
   let timer
   const results = await Promise.race([
-    search(q),
+    (search || getFlights)(q),
     new Promise((_, rej) => {
       timer = setTimeout(() => rej(new Error('timeout')), timeoutMs)
     }),

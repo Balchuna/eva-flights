@@ -6,6 +6,9 @@ import { listAlerts, saveAlerts, checkAllAlerts } from './alerts.js'
 import { mergeOffers, withConfidence, buildVerification, cachePriceOf } from './offers.js'
 
 const CACHE_TTL = 3 * 3600_000
+// Resultado com fonte fora do ar vale pouco: tenta de novo logo, em vez de repetir a falha por 3h
+const PARTIAL_TTL = 5 * 60_000
+const CACHE_MAX = 500
 
 function handle(fn) {
   return async (req, res) => {
@@ -22,17 +25,44 @@ function saveVerification(key, value) {
 }
 
 const IATA = /^[A-Za-z]{3}$/
-const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+function badRequest(message) {
+  return Object.assign(new Error(message), { status: 400 })
+}
+
+// "2026-02-31" passa numa regex e vira outra data no Date; aqui precisa voltar igual
+function isDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
 
 // Chamada inválida não pode gastar quota da fonte
 function assertRoute({ origin, destination, departureDate, returnDate }) {
   const valid =
-    IATA.test(origin) && IATA.test(destination) && DAY.test(departureDate) && (!returnDate || DAY.test(returnDate))
+    IATA.test(origin) && IATA.test(destination) && isDay(departureDate) && (!returnDate || isDay(returnDate))
   if (!valid) {
-    const err = new Error('origin e destination (código IATA), departureDate e returnDate (AAAA-MM-DD) inválidos')
-    err.status = 400
-    throw err
+    throw badRequest('origin e destination (código IATA), departureDate e returnDate (AAAA-MM-DD) inválidos')
   }
+  if (returnDate && returnDate < departureDate) throw badRequest('A volta não pode ser antes da ida')
+}
+
+function routeOf({ origin, destination, departureDate, returnDate }) {
+  assertRoute({ origin, destination, departureDate, returnDate })
+  return {
+    origin: origin.toUpperCase(),
+    destination: destination.toUpperCase(),
+    departureDate,
+    returnDate: returnDate || null,
+  }
+}
+
+function targetPriceOf(value) {
+  const price = Number(value)
+  if (value === '' || value == null || !Number.isFinite(price) || price <= 0) {
+    throw badRequest('targetPrice precisa ser um número maior que zero')
+  }
+  return price
 }
 
 export function createApp({ providers = getProviders() } = {}) {
@@ -44,9 +74,11 @@ export function createApp({ providers = getProviders() } = {}) {
 
   function cached(key, fn) {
     const hit = cache.get(key)
-    if (hit && Date.now() - hit.at < CACHE_TTL) return Promise.resolve(hit.value)
+    if (hit && Date.now() < hit.until) return Promise.resolve(hit.value)
     return fn().then((value) => {
-      cache.set(key, { at: Date.now(), value })
+      cache.delete(key)
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value)
+      cache.set(key, { until: Date.now() + (value.warnings?.length ? PARTIAL_TTL : CACHE_TTL), value })
       return value
     })
   }
@@ -76,12 +108,12 @@ export function createApp({ providers = getProviders() } = {}) {
   app.get(
     '/api/flights',
     handle(async (req) => {
-      const { origin, destination, departureDate, returnDate, useSkyscrapper } = req.query
-      if (!origin || !destination || !departureDate) {
-        const err = new Error('origin, destination e departureDate são obrigatórios')
-        err.status = 400
-        throw err
+      const { useSkyscrapper } = req.query
+      if (!req.query.origin || !req.query.destination || !req.query.departureDate) {
+        throw badRequest('origin, destination e departureDate são obrigatórios')
       }
+      const { origin, destination, departureDate, returnDate: volta } = routeOf(req.query)
+      const returnDate = volta || undefined
       const wantSky = useSkyscrapper === 'true' && skyscrapper.enabled()
       const key = `fl:${origin}:${destination}:${departureDate}:${returnDate || ''}:${wantSky}`
       const result = await cached(key, async () => {
@@ -188,10 +220,8 @@ export function createApp({ providers = getProviders() } = {}) {
     '/api/flex',
     handle((req) => {
       const { origin, destination, month } = req.query
-      if (!origin || !destination || !/^\d{4}-\d{2}$/.test(month || '')) {
-        const err = new Error('origin, destination e month (YYYY-MM) são obrigatórios')
-        err.status = 400
-        throw err
+      if (!IATA.test(origin) || !IATA.test(destination) || !isDay(`${month}-01`)) {
+        throw badRequest('origin, destination e month (YYYY-MM) são obrigatórios')
       }
       return cached(`flex:${origin}:${destination}:${month}`, async () => ({
         data: await travelpayouts.monthMatrix({ origin, destination, month }),
@@ -213,7 +243,7 @@ export function createApp({ providers = getProviders() } = {}) {
     '/api/favorites',
     handle((req) => {
       const favs = read('favorites', [])
-      favs.push({ id: crypto.randomUUID(), ...req.body })
+      favs.push({ id: crypto.randomUUID(), ...routeOf(req.body || {}) })
       write('favorites', favs)
       return favs
     })
@@ -238,8 +268,8 @@ export function createApp({ providers = getProviders() } = {}) {
         notified: false,
         history: [],
         createdAt: new Date().toISOString(),
-        ...req.body,
-        targetPrice: Number(req.body.targetPrice),
+        ...routeOf(req.body || {}),
+        targetPrice: targetPriceOf(req.body.targetPrice),
       })
       saveAlerts(alerts)
       return alerts
@@ -250,7 +280,11 @@ export function createApp({ providers = getProviders() } = {}) {
     handle((req) => {
       const alerts = listAlerts()
       const alert = alerts.find((a) => a.id === req.params.id)
-      if (alert) Object.assign(alert, req.body)
+      if (!alert) throw Object.assign(new Error('Alerta não encontrado'), { status: 404 })
+      // Só o que a tela edita: aceitar o corpo inteiro deixaria trocar id e histórico
+      const { active, targetPrice } = req.body || {}
+      if (active !== undefined) alert.active = Boolean(active)
+      if (targetPrice !== undefined) alert.targetPrice = targetPriceOf(targetPrice)
       saveAlerts(alerts)
       return alerts
     })

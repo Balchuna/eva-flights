@@ -17,7 +17,7 @@ O Eva Flights é um site que roda no seu computador. Ele pergunta o preço de um
 Exemplo: Guarulhos para o Galeão em 7 de dezembro.
 
 1. A tela pede a busca ao servidor em `/api/flights`.
-2. O servidor vê se já fez essa mesma busca nas últimas 3 horas. Se fez, responde com o que guardou na memória.
+2. O servidor vê se já fez essa mesma busca nas últimas 3 horas. Se fez, responde com o que guardou na memória. Quando alguma fonte falhou, a resposta só vale por 5 minutos.
 3. Se não fez, consulta as fontes ao mesmo tempo:
    - duas consultas à Travelpayouts, sempre;
    - o fast-flights, só se foi ligado no `.env`;
