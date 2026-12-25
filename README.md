@@ -15,6 +15,8 @@ npm run demo      # fictional fares, no API key, no network calls
 
 Then open http://localhost:5173. Needs Node 22.22, 24.15, or 26 and newer.
 
+[![Interactive merge: fictional fares from four queries linked to one final list](docs/img/juncao.png)](https://balchuna.github.io/eva/?lang=en)
+
 ![Search results in demo mode, with fictional fares](docs/img/demo-busca.png)
 
 ## What it does
