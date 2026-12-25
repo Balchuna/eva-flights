@@ -81,6 +81,6 @@ Copy `.env.example` to `.env`, add a free [Travelpayouts](https://www.travelpayo
 
 ## Built with
 
-Node.js, Express, React, Vite, `node:test`, GitHub Actions. Built with AI assistance (Claude Code).
+Node.js, Express, React, Vite, `node:test`, GitHub Actions. Built with AI assistance.
 
 [MIT](LICENSE). Not affiliated with Travelpayouts, Aviasales, Google Flights, SerpAPI, RapidAPI or Skyscanner.
