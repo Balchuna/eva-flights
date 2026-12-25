@@ -78,7 +78,7 @@ function doDia(d) {
 const idadeTxt = o => o.confidence === 'live' ? T('agora', 'now') : o.ageHours === null ? T('sem idade', 'no age') : o.ageHours < 48 ? o.ageHours + ' h' : T(`${Math.round(o.ageHours / 24)} dias`, `${Math.round(o.ageHours / 24)} days`);
 const voo = o => (D.companhias[o.airline] || o.airline || o.gate) + ((o.departureAt || '').length > 10 ? ' ' + o.departureAt.slice(11, 16) : '');
 function fluxo() {
-  const {aceitas, unicas} = doDia(dia), cel = innerWidth < 640, W = cel ? 400 : 760, xa = cel ? 176 : 300, xb = cel ? 232 : 470, passo = 30;
+  const {aceitas, unicas} = doDia(dia), cel = innerWidth < 640, W = cel ? 400 : 760, xa = cel ? 204 : 300, xb = cel ? 252 : 470, passo = 30;
   let y = 6, s = ''; const ya = new Map();
   for (const f of FONTES.filter(f => ligadas.has(f.id))) {
     const l = aceitas.filter(o => o.de === f.id); if (!l.length) continue;
