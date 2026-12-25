@@ -6,7 +6,7 @@
 
 Free flight APIs return cached fares without saying so clearly. You see a price, click, and it is gone. Eva Flights merges several free sources into one list, labels every fare with its age, and lets you check one against Google Flights before you trust it.
 
-[**Watch the 45-second demo**](https://balchuna.github.io/assets/eva-demo.mp4) · [Architecture](#how-it-works) · [Decisions](#decisions)
+[**Try the merge in your browser**](https://balchuna.github.io/eva/?lang=en) · [Watch the 45-second demo](https://balchuna.github.io/assets/eva-demo.mp4) · [Architecture](#how-it-works) · [Decisions](#decisions)
 
 ```bash
 npm install

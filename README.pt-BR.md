@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português**
 
-[Assistir à demonstração de 45 segundos](https://balchuna.github.io/assets/eva-demo.mp4)
+[Ver a junção das fontes no navegador](https://balchuna.github.io/eva/) · [Assistir à demonstração de 45 segundos](https://balchuna.github.io/assets/eva-demo.mp4)
 
 Em `npm run demo`, use as rotas de exemplo para comparar a idade das tarifas e reproduzir uma falha parcial em Recife. Os valores são fictícios. A deduplicação mantém alternativas quando há diferenças conhecidas de trajeto, escalas, volta ou condições tarifárias. Sem dados de bagagem ou classe fornecidos pela fonte, não há como garantir equivalência comercial.
 
