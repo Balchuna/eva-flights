@@ -56,7 +56,7 @@ flowchart LR
 
 **Local files that survive a crash.** Writes go to a temporary file and then replace the original. If a JSON file is corrupted, it is set aside under another name, never overwritten with an empty one.
 
-**Dependencies are part of the product.** An audit showed 19 vulnerable packages, 3 of them critical, mostly pulled in by one optional scraper. I made that scraper a manual install and upgraded the rest. The audit is now clean, and CI fails if a high-severity issue appears in production dependencies.
+**Dependencies are part of the product.** An audit showed 19 vulnerable packages, 3 of them critical, mostly pulled in by one optional scraper. That scraper is now a manual install and the rest was upgraded. The audit is clean, and CI fails if a high-severity issue appears in production dependencies.
 
 ## Tests
 
@@ -81,6 +81,6 @@ Copy `.env.example` to `.env`, add a free [Travelpayouts](https://www.travelpayo
 
 ## Built with
 
-Node.js, Express, React, Vite, `node:test`, GitHub Actions. I used Claude Code as a coding assistant.
+Node.js, Express, React, Vite, `node:test`, GitHub Actions. Built with AI assistance (Claude Code).
 
 [MIT](LICENSE). Not affiliated with Travelpayouts, Aviasales, Google Flights, SerpAPI, RapidAPI or Skyscanner.
